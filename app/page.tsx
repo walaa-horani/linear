@@ -20,6 +20,7 @@ export default async function Home() {
   // Rule 1 & 2: all data access on the server, wrapped in try/catch, logging
   // the raw error and handing the UI only safe values.
   let initialIssues: Issue[] = [];
+  let members: { id: string; full_name: string | null; email: string }[] = [];
   let teamId: string | null = null;
   let loadError = false;
 
@@ -37,12 +38,17 @@ export default async function Home() {
     teamId = team?.id ?? null;
 
     if (teamId) {
-      const { data, error } = await supabase
-        .from("issues")
-        .select("*")
-        .order("position", { ascending: true });
-      if (error) throw error;
-      initialIssues = data ?? [];
+      const [issuesResult, membersResult] = await Promise.all([
+        supabase
+          .from("issues")
+          .select("*")
+          .order("position", { ascending: true }),
+        supabase.from("profiles").select("id, full_name, email").order("email"),
+      ]);
+      if (issuesResult.error) throw issuesResult.error;
+      if (membersResult.error) throw membersResult.error;
+      initialIssues = issuesResult.data ?? [];
+      members = membersResult.data ?? [];
     }
   } catch (error) {
     console.error("[board] Failed to load board:", error);
@@ -60,6 +66,8 @@ export default async function Home() {
       loadError={loadError}
       userEmail={user.email ?? ""}
       teamId={teamId}
+      members={members}
+      currentUserId={user.id}
     />
   );
 }
