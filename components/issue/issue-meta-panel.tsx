@@ -14,6 +14,8 @@ import {
   updateIssueAssignee,
   updateIssuePriority,
   updateIssueStatus,
+  updateIssueProject,
+  updateIssueCycle,
 } from "@/app/actions";
 import {
   ALL_PRIORITIES,
@@ -21,6 +23,8 @@ import {
   PRIORITY_CONFIG,
   STATUS_LABELS,
   type Issue,
+  type Project,
+  type Cycle,
   type IssuePriority,
   type IssueStatus,
 } from "@/lib/kanban";
@@ -37,10 +41,14 @@ function memberLabel(member: Member, currentUserId: string) {
 export function IssueMetaPanel({
   issue,
   members,
+  projects,
+  cycles,
   currentUserId,
 }: {
   issue: Issue;
   members: Member[];
+  projects: Project[];
+  cycles: Cycle[];
   currentUserId: string;
 }) {
   const [status, setStatus] = useState<IssueStatus>(issue.status);
@@ -48,6 +56,8 @@ export function IssueMetaPanel({
   const [assignee, setAssignee] = useState<string>(
     issue.assignee_id ?? UNASSIGNED,
   );
+  const [project, setProject] = useState<string>(issue.project_id ?? "none");
+  const [cycle, setCycle] = useState<string>(issue.cycle_id ?? "none");
   const [, startTransition] = useTransition();
 
   function handleStatus(next: IssueStatus) {
@@ -84,6 +94,36 @@ export function IssueMetaPanel({
       );
       if ("error" in result) {
         setAssignee(previous);
+        toast.error(result.error);
+      }
+    });
+  }
+
+  function handleProject(next: string) {
+    const previous = project;
+    setProject(next);
+    startTransition(async () => {
+      const result = await updateIssueProject(
+        issue.id,
+        next === "none" ? null : next,
+      );
+      if ("error" in result) {
+        setProject(previous);
+        toast.error(result.error);
+      }
+    });
+  }
+
+  function handleCycle(next: string) {
+    const previous = cycle;
+    setCycle(next);
+    startTransition(async () => {
+      const result = await updateIssueCycle(
+        issue.id,
+        next === "none" ? null : next,
+      );
+      if ("error" in result) {
+        setCycle(previous);
         toast.error(result.error);
       }
     });
@@ -155,6 +195,56 @@ export function IssueMetaPanel({
             {members.map((member) => (
               <SelectItem key={member.id} value={member.id}>
                 {memberLabel(member, currentUserId)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </MetaRow>
+
+      <MetaRow label="Project">
+        <Select
+          value={project}
+          onValueChange={(value) => handleProject(value ?? "none")}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue>
+              {(value) =>
+                value === "none"
+                  ? "No project"
+                  : projects.find((p) => p.id === value)?.name ?? "Unknown"
+              }
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">No project</SelectItem>
+            {projects.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </MetaRow>
+
+      <MetaRow label="Cycle">
+        <Select
+          value={cycle}
+          onValueChange={(value) => handleCycle(value ?? "none")}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue>
+              {(value) =>
+                value === "none"
+                  ? "No cycle"
+                  : cycles.find((c) => c.id === value)?.name ?? "Unknown"
+              }
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">No cycle</SelectItem>
+            {cycles.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
               </SelectItem>
             ))}
           </SelectContent>

@@ -18,10 +18,12 @@ import { PRIORITY_CONFIG, type Issue, type IssueStatus } from "@/lib/kanban";
 import { IssueStatusMenu } from "./issue-status-menu";
 
 export function IssueCard({
+  orgId,
   issue,
   onStatusChange,
   onReorder,
 }: {
+  orgId: string;
   issue: Issue;
   onStatusChange: (issueId: string, status: IssueStatus) => void;
   onReorder: (
@@ -92,7 +94,7 @@ export function IssueCard({
           <CardTitle className="line-clamp-2 text-sm">
             {/* draggable={false} so dragging over the title still drags the card */}
             <Link
-              href={`/issues/${issue.id}`}
+              href={`/organization/${orgId}/issues/${issue.id}`}
               draggable={false}
               className="hover:underline"
             >

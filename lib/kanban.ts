@@ -1,6 +1,8 @@
 import type { Database } from "@/lib/types/database.types";
 
 export type Issue = Database["public"]["Tables"]["issues"]["Row"];
+export type Project = Database["public"]["Tables"]["projects"]["Row"];
+export type Cycle = Database["public"]["Tables"]["cycles"]["Row"];
 export type IssueStatus = Database["public"]["Enums"]["issue_status"];
 export type IssuePriority = Database["public"]["Enums"]["issue_priority"];
 

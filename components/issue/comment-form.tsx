@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { addComment } from "@/app/actions";
 
-export function CommentForm({ issueId }: { issueId: string }) {
+export function CommentForm({ issueId, orgId }: { issueId: string; orgId: string }) {
   const [body, setBody] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -17,7 +17,7 @@ export function CommentForm({ issueId }: { issueId: string }) {
     if (!trimmed) return;
 
     startTransition(async () => {
-      const result = await addComment(issueId, trimmed);
+      const result = await addComment(issueId, trimmed, orgId);
       if ("error" in result) {
         toast.error(result.error);
         return;

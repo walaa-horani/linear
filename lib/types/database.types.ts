@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      billing_events: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          raw_status: string | null
+          status: string
+          tran_ref: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          raw_status?: string | null
+          status: string
+          tran_ref: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          raw_status?: string | null
+          status?: string
+          tran_ref?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comments: {
         Row: {
           author_id: string
@@ -56,15 +91,58 @@ export type Database = {
           },
         ]
       }
+      cycles: {
+        Row: {
+          created_at: string
+          ends_at: string
+          id: string
+          name: string
+          number: number
+          starts_at: string
+          team_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          ends_at: string
+          id?: string
+          name: string
+          number: number
+          starts_at: string
+          team_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          id?: string
+          name?: string
+          number?: number
+          starts_at?: string
+          team_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cycles_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       issues: {
         Row: {
           assignee_id: string | null
           created_at: string
           creator_id: string
+          cycle_id: string | null
           description: string | null
           id: string
           position: number
           priority: Database["public"]["Enums"]["issue_priority"]
+          project_id: string | null
           status: Database["public"]["Enums"]["issue_status"]
           team_id: string
           title: string
@@ -74,10 +152,12 @@ export type Database = {
           assignee_id?: string | null
           created_at?: string
           creator_id: string
+          cycle_id?: string | null
           description?: string | null
           id?: string
           position?: number
           priority?: Database["public"]["Enums"]["issue_priority"]
+          project_id?: string | null
           status?: Database["public"]["Enums"]["issue_status"]
           team_id: string
           title: string
@@ -87,10 +167,12 @@ export type Database = {
           assignee_id?: string | null
           created_at?: string
           creator_id?: string
+          cycle_id?: string | null
           description?: string | null
           id?: string
           position?: number
           priority?: Database["public"]["Enums"]["issue_priority"]
+          project_id?: string | null
           status?: Database["public"]["Enums"]["issue_status"]
           team_id?: string
           title?: string
@@ -109,6 +191,20 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issues_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issues_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
           {
@@ -168,6 +264,7 @@ export type Database = {
           id: string
           name: string
           owner_id: string
+          plan: Database["public"]["Enums"]["plan_tier"]
           slug: string
           updated_at: string
         }
@@ -176,6 +273,7 @@ export type Database = {
           id?: string
           name: string
           owner_id: string
+          plan?: Database["public"]["Enums"]["plan_tier"]
           slug: string
           updated_at?: string
         }
@@ -184,6 +282,7 @@ export type Database = {
           id?: string
           name?: string
           owner_id?: string
+          plan?: Database["public"]["Enums"]["plan_tier"]
           slug?: string
           updated_at?: string
         }
@@ -223,6 +322,44 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      projects: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          organization_id: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       teams: {
         Row: {
@@ -276,6 +413,7 @@ export type Database = {
         | "done"
         | "canceled"
       member_role: "owner" | "admin" | "member"
+      plan_tier: "free" | "pro"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -413,6 +551,7 @@ export const Constants = {
         "canceled",
       ],
       member_role: ["owner", "admin", "member"],
+      plan_tier: ["free", "pro"],
     },
   },
 } as const

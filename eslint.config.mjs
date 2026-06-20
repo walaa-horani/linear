@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // One-off operational DB scripts (not part of the app build; contain
+    // secrets and should not be committed — see .gitignore).
+    "execute_sql.js",
+    "run_migrations.js",
+    "seed_data.js",
   ]),
 ]);
 

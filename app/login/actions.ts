@@ -59,7 +59,7 @@ export async function authenticate(
     };
   }
 
-  // Success: refresh server data and go to the board.
+  // Success: go to the user's active organization board.
   // redirect() must run outside the try/catch (it works by throwing).
   revalidatePath("/", "layout");
   redirect("/");

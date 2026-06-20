@@ -17,12 +17,14 @@ import { IssueCard } from "./issue-card";
 import type { Issue, IssueStatus } from "@/lib/kanban";
 
 export function KanbanColumn({
+  orgId,
   label,
   status,
   issues,
   onStatusChange,
   onReorder,
 }: {
+  orgId: string;
   label: string;
   status: IssueStatus;
   issues: Issue[];
@@ -73,6 +75,7 @@ export function KanbanColumn({
             {items.map((issue) => (
               <IssueCard
                 key={issue.id}
+                orgId={orgId}
                 issue={issue}
                 onStatusChange={onStatusChange}
                 onReorder={onReorder}

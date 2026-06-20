@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ALL_PRIORITIES, PRIORITY_CONFIG, type IssuePriority } from "@/lib/kanban";
+import { ALL_PRIORITIES, PRIORITY_CONFIG, type IssuePriority, type Project, type Cycle } from "@/lib/kanban";
 
 export type Member = { id: string; full_name: string | null; email: string };
 
@@ -24,20 +24,36 @@ function memberName(member: Member, currentUserId: string) {
 
 export function BoardFilters({
   members,
+  projects,
+  cycles,
   currentUserId,
   priority,
   assignee,
+  project,
+  cycle,
   onPriorityChange,
   onAssigneeChange,
+  onProjectChange,
+  onCycleChange,
 }: {
   members: Member[];
+  projects: Project[];
+  cycles: Cycle[];
   currentUserId: string;
   priority: string;
   assignee: string;
+  project: string;
+  cycle: string;
   onPriorityChange: (value: string) => void;
   onAssigneeChange: (value: string) => void;
+  onProjectChange: (value: string) => void;
+  onCycleChange: (value: string) => void;
 }) {
-  const hasFilters = priority !== FILTER_ALL || assignee !== FILTER_ALL;
+  const hasFilters =
+    priority !== FILTER_ALL ||
+    assignee !== FILTER_ALL ||
+    project !== FILTER_ALL ||
+    cycle !== FILTER_ALL;
 
   function assigneeLabel(value: string) {
     if (value === FILTER_ALL) return "All assignees";
@@ -91,6 +107,52 @@ export function BoardFilters({
         </SelectContent>
       </Select>
 
+      <Select
+        value={project}
+        onValueChange={(value) => onProjectChange(value ?? FILTER_ALL)}
+      >
+        <SelectTrigger size="sm" className="w-[150px]">
+          <SelectValue>
+            {(value) =>
+              value === FILTER_ALL
+                ? "All projects"
+                : projects.find((p) => p.id === value)?.name ?? "Unknown Project"
+            }
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={FILTER_ALL}>All projects</SelectItem>
+          {projects.map((p) => (
+            <SelectItem key={p.id} value={p.id}>
+              {p.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select
+        value={cycle}
+        onValueChange={(value) => onCycleChange(value ?? FILTER_ALL)}
+      >
+        <SelectTrigger size="sm" className="w-[150px]">
+          <SelectValue>
+            {(value) =>
+              value === FILTER_ALL
+                ? "All cycles"
+                : cycles.find((c) => c.id === value)?.name ?? "Unknown Cycle"
+            }
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={FILTER_ALL}>All cycles</SelectItem>
+          {cycles.map((c) => (
+            <SelectItem key={c.id} value={c.id}>
+              {c.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
       {hasFilters ? (
         <Button
           variant="ghost"
@@ -98,6 +160,8 @@ export function BoardFilters({
           onClick={() => {
             onPriorityChange(FILTER_ALL);
             onAssigneeChange(FILTER_ALL);
+            onProjectChange(FILTER_ALL);
+            onCycleChange(FILTER_ALL);
           }}
         >
           <XIcon data-icon="inline-start" />

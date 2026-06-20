@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# one-off operational DB scripts (contain a management token / DB password)
+execute_sql.js
+run_migrations.js
+seed_data.js
+remote_schema.sql

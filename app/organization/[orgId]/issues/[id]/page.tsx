@@ -41,16 +41,15 @@ function formatDate(iso: string): string {
 export default async function IssueDetailPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ orgId: string; id: string }>;
 }) {
-  const { id } = await params;
+  const { orgId, id } = await params;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // Issue (RLS ensures the user can only load issues they can access).
   const { data: issue, error: issueError } = await supabase
     .from("issues")
     .select("*")
@@ -62,17 +61,39 @@ export default async function IssueDetailPage({
   }
   if (!issue) notFound();
 
-  // Comments with their author, plus the members available for assignment.
-  const [commentsResult, membersResult] = await Promise.all([
-    supabase
-      .from("comments")
-      .select(
-        "id, body, created_at, author:profiles!comments_author_id_fkey(id, full_name, email)",
-      )
-      .eq("issue_id", id)
-      .order("created_at", { ascending: true }),
-    supabase.from("profiles").select("id, full_name, email").order("email"),
-  ]);
+  const { data: team } = await supabase
+    .from("teams")
+    .select("organization_id")
+    .eq("id", issue.team_id)
+    .single();
+  const issueOrgId = team?.organization_id;
+
+  if (issueOrgId !== orgId) notFound();
+
+  const [commentsResult, membersResult, projectsResult, cyclesResult] =
+    await Promise.all([
+      supabase
+        .from("comments")
+        .select(
+          "id, body, created_at, author:profiles!comments_author_id_fkey(id, full_name, email)",
+        )
+        .eq("issue_id", id)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("organization_members")
+        .select("profiles(id, full_name, email)")
+        .eq("organization_id", orgId),
+      supabase
+        .from("projects")
+        .select("*")
+        .eq("organization_id", orgId)
+        .order("name"),
+      supabase
+        .from("cycles")
+        .select("*")
+        .eq("team_id", issue.team_id)
+        .order("starts_at", { ascending: false }),
+    ]);
 
   if (commentsResult.error) {
     console.error("[issue] Failed to load comments:", commentsResult.error);
@@ -81,20 +102,37 @@ export default async function IssueDetailPage({
     console.error("[issue] Failed to load members:", membersResult.error);
   }
 
-  const comments = (commentsResult.data ?? []) as unknown as CommentWithAuthor[];
-  const members = membersResult.data ?? [];
+  const comments = (commentsResult.data ??
+    []) as unknown as CommentWithAuthor[];
+  const members = (membersResult.data ?? [])
+    .map(
+      (m) =>
+        m.profiles as {
+          id: string;
+          full_name: string | null;
+          email: string;
+        },
+    )
+    .filter(Boolean);
+  members.sort((a, b) => (a.email || "").localeCompare(b.email || ""));
+
+  const projects = projectsResult.data ?? [];
+  const cycles = cyclesResult.data ?? [];
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
       <div>
-        <Button render={<Link href="/" />} variant="ghost" size="sm">
+        <Button
+          render={<Link href={`/organization/${orgId}`} />}
+          variant="ghost"
+          size="sm"
+        >
           <ArrowLeftIcon data-icon="inline-start" />
           Back to board
         </Button>
       </div>
 
       <div className="grid flex-1 gap-8 md:grid-cols-[1fr_280px]">
-        {/* LEFT — title, description, comments */}
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -117,7 +155,10 @@ export default async function IssueDetailPage({
             <h2 className="text-sm font-semibold">
               Comments
               {comments.length > 0 ? (
-                <span className="text-muted-foreground"> ({comments.length})</span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  ({comments.length})
+                </span>
               ) : null}
             </h2>
 
@@ -126,7 +167,9 @@ export default async function IssueDetailPage({
                 comments.map((comment) => (
                   <div key={comment.id} className="flex gap-3">
                     <Avatar size="sm">
-                      <AvatarFallback>{getInitials(comment.author)}</AvatarFallback>
+                      <AvatarFallback>
+                        {getInitials(comment.author)}
+                      </AvatarFallback>
                     </Avatar>
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <div className="flex items-center gap-2">
@@ -152,15 +195,16 @@ export default async function IssueDetailPage({
               )}
             </div>
 
-            <CommentForm issueId={issue.id} />
+            <CommentForm issueId={issue.id} orgId={orgId} />
           </section>
         </div>
 
-        {/* RIGHT — metadata */}
         <aside className="md:border-l md:pl-8">
           <IssueMetaPanel
             issue={issue}
             members={members}
+            projects={projects}
+            cycles={cycles}
             currentUserId={user.id}
           />
         </aside>
